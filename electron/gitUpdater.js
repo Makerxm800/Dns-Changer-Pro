@@ -28,7 +28,7 @@ function fetchJson(url) {
       {
         ...(ca ? { ca } : {}),
         headers: {
-          'User-Agent': 'DNS-Changer-Pro-Updater/2.1',
+          'User-Agent': 'DNS-Changer-Pro-Updater/2.2',
           Accept: 'application/vnd.github+json',
         },
         timeout: 12000,
@@ -68,7 +68,7 @@ export function downloadFileWithRedirects(url, destPath, onProgress, maxRedirect
         currentUrl,
         {
           ...(ca ? { ca } : {}),
-          headers: { 'User-Agent': 'DNS-Changer-Pro-Updater/2.1' },
+          headers: { 'User-Agent': 'DNS-Changer-Pro-Updater/2.2' },
           timeout: 30000,
         },
         (res) => {
@@ -136,7 +136,7 @@ export function compareSemver(a, b) {
 }
 
 export async function getLocalGitInfo(appRoot) {
-  let version = '2.1.0';
+  let version = '2.2.0';
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf8'));
     version = pkg.version || version;
@@ -165,34 +165,52 @@ export async function getLocalGitInfo(appRoot) {
   }
 }
 
-export function pickPlatformAsset(assets = [], platform = process.platform) {
+const ARCH_TOKENS = {
+  x64: ['x64', 'amd64', 'x86_64'],
+  arm64: ['arm64', 'aarch64'],
+};
+
+function normalizeArch(arch) {
+  const a = String(arch || process.arch).toLowerCase();
+  if (a === 'arm64' || a === 'aarch64') return 'arm64';
+  return 'x64'; // x64 / amd64 / anything else desktop
+}
+
+function nameHasArch(name, arch) {
+  const lower = name.toLowerCase();
+  return ARCH_TOKENS[arch].some((token) => lower.includes(token));
+}
+
+/**
+ * Picks the release asset for a platform/arch. Never returns an asset for a
+ * different platform (e.g. no .exe on Linux/macOS). Returns null when the
+ * release has nothing installable for this platform.
+ */
+export function pickPlatformAsset(assets = [], platform = process.platform, arch = process.arch) {
   if (!Array.isArray(assets) || assets.length === 0) return null;
-  const installers = assets.filter((a) => /\.(exe|dmg|zip|AppImage|deb)$/i.test(a.name));
-  if (installers.length === 0) return null;
+  const wantedArch = normalizeArch(arch);
+  const named = assets.filter((a) => a && typeof a.name === 'string');
+  const byExt = (re) => named.filter((a) => re.test(a.name));
+  // Prefer an exact arch match, then an arch-less (universal) asset.
+  // A wrong-arch asset is never picked over a later tier.
+  const otherArch = wantedArch === 'arm64' ? 'x64' : 'arm64';
+  const preferArch = (list) =>
+    list.find((a) => nameHasArch(a.name, wantedArch)) ||
+    list.find((a) => !nameHasArch(a.name, otherArch)) ||
+    null;
 
   if (platform === 'win32') {
-    return (
-      installers.find((a) => /setup.*\.exe$/i.test(a.name)) ||
-      installers.find((a) => /\.exe$/i.test(a.name)) ||
-      null
-    );
+    const exes = byExt(/\.exe$/i);
+    const setups = exes.filter((a) => /setup/i.test(a.name));
+    return preferArch(setups) || preferArch(exes);
   }
   if (platform === 'darwin') {
-    const archHint = process.arch === 'arm64' ? 'arm64' : 'x64';
-    return (
-      installers.find((a) => a.name.toLowerCase().includes(archHint) && /\.dmg$/i.test(a.name)) ||
-      installers.find((a) => /\.dmg$/i.test(a.name)) ||
-      installers.find((a) => a.name.toLowerCase().includes(archHint) && /\.zip$/i.test(a.name)) ||
-      installers.find((a) => /\.zip$/i.test(a.name)) ||
-      null
-    );
+    return preferArch(byExt(/\.dmg$/i)) || preferArch(byExt(/\.zip$/i));
   }
-  return (
-    installers.find((a) => /\.(AppImage|deb)$/i.test(a.name)) ||
-    installers.find((a) => /setup.*\.exe$/i.test(a.name)) ||
-    installers[0] ||
-    null
-  );
+  if (platform === 'linux') {
+    return preferArch(byExt(/\.AppImage$/i)) || preferArch(byExt(/\.deb$/i));
+  }
+  return null;
 }
 
 export async function checkForGitUpdates({
@@ -200,6 +218,8 @@ export async function checkForGitUpdates({
   repo = 'Dns-Changer-Pro',
   branch = 'main',
   appRoot = process.cwd(),
+  platform = process.platform,
+  arch = process.arch,
 } = {}) {
   const local = await getLocalGitInfo(appRoot);
   const safeOwner = encodeURIComponent(owner.trim());
@@ -243,7 +263,7 @@ export async function checkForGitUpdates({
       htmlUrl: rel.html_url,
       body: rel.body || '',
       assets,
-      recommendedAsset: pickPlatformAsset(assets),
+      recommendedAsset: pickPlatformAsset(assets, platform, arch),
     };
   }
 
@@ -377,6 +397,11 @@ export async function applyGitUpdate({
   if (asset && downloadsDir) {
     const destPath = path.join(downloadsDir, asset.name);
     const dl = await downloadFileWithRedirects(asset.downloadUrl, destPath, onProgress);
+    if (/\.AppImage$/i.test(asset.name)) {
+      try {
+        fs.chmodSync(dl.filePath, 0o755);
+      } catch {}
+    }
     return {
       ok: true,
       updated: true,
@@ -384,7 +409,7 @@ export async function applyGitUpdate({
       filePath: dl.filePath,
       fileName: asset.name,
       downloadUrl: asset.downloadUrl,
-      message: `Downloaded ${asset.name}. Launching installer now...`,
+      message: `Downloaded ${asset.name}. Open it to install the update.`,
       status,
     };
   }
@@ -398,8 +423,8 @@ export async function applyGitUpdate({
       status.latestRelease?.htmlUrl ||
       `https://github.com/${owner}/${repo}/releases/latest`,
     message: asset
-      ? `Latest installer (${asset.name}) is ready to download.`
-      : `Latest release page is ready.`,
+      ? `Latest installer (${asset.name}) is ready to download from the release page.`
+      : `No installer for this platform (${process.platform}/${process.arch}) was found in the latest release. Open the release page to download manually.`,
     status,
   };
 }
