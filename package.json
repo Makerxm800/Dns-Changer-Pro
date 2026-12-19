@@ -1,8 +1,8 @@
 {
   "name": "dns-changer-pro",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
-  "description": "DNS Changer Pro — Cross-platform Windows & macOS Desktop DNS Changer with All-Region Free DNS Servers, Real Country Flags, Live Latency Benchmark, Unified System Settings, and In-App Auto-Updater.",
+  "description": "DNS Changer Pro — Cross-platform Windows, macOS & Linux desktop DNS changer with all-region free DNS servers, live latency benchmark, auto-failover, unified system settings, and in-app updater.",
   "main": "electron/main.js",
   "author": "DNS Changer Pro",
   "license": "MIT",
@@ -17,8 +17,10 @@
     "build": "vite build",
     "build:win": "vite build && electron-builder --win --publish never",
     "build:mac": "vite build && electron-builder --mac --publish never",
-    "build:all": "vite build && electron-builder --win --mac --publish never",
-    "test": "node --test tests/dnsEngine.test.mjs"
+    "build:linux": "vite build && electron-builder --linux --publish never",
+    "build:all": "vite build && electron-builder --win --mac --linux --publish never",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "country-flag-icons": "^1.5.21",

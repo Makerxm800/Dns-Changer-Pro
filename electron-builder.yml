@@ -25,8 +25,9 @@ win:
     - target: portable
       arch:
         - x64
+        - arm64
 nsis:
-  artifactName: DNS-Changer-Pro-Setup-${version}.${ext}
+  artifactName: DNS-Changer-Pro-Setup-${version}-${arch}.${ext}
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
@@ -39,6 +40,7 @@ mac:
   category: public.app-category.utilities
   darkModeSupport: true
   identity: null
+  artifactName: DNS-Changer-Pro-${version}-${arch}.${ext}
   target:
     - target: dmg
       arch:
@@ -52,6 +54,23 @@ dmg:
   sign: false
   title: DNS Changer Pro ${version}
   artifactName: DNS-Changer-Pro-${version}-${arch}.dmg
+linux:
+  icon: build/icon.png
+  category: Network
+  synopsis: Fast, private DNS switching for Linux
+  description: DNS Changer Pro — switch DNS servers system-wide via NetworkManager or systemd-resolved, with live latency benchmark and auto-failover.
+  artifactName: DNS-Changer-Pro-${version}-${arch}.${ext}
+  target:
+    - target: AppImage
+      arch:
+        - x64
+        - arm64
+    - target: deb
+      arch:
+        - x64
+        - arm64
+deb:
+  maintainer: DNS Changer Pro
 publish:
   provider: github
   owner: Makerxm800

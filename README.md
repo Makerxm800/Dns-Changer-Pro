@@ -1,101 +1,51 @@
-# 🌐 DNS Changer Pro (v2.1.0)
+# DNS Changer Pro
 
-⚡ **DNS Changer Pro** is a modern, fast, cross-platform desktop application for **Windows** (`.exe`) and **macOS** (`.dmg` / `.zip`) that lets you switch DNS resolvers in one click, benchmark real UDP DNS query speeds, manage custom IPv4/IPv6 profiles, inspect live network adapters, and keep the app updated seamlessly.
+Fast, honest DNS switching for **Windows, macOS and Linux**. Pick a resolver, see its real speed, apply it to your adapters in one click — and every setting does what it says.
 
----
+![DNS Changer Pro](docs/screenshots/hero.png)
 
-## ✨ What's New in v2.1.0
+## Features
 
-- 🛠️ **Fixed Windows Active Adapter Detection**: Fixed a PowerShell enum serialization issue (`Status: 2` instead of `'Up'`) that caused connected Wi-Fi/Ethernet adapters to show `0 Connected` on Windows 10/11. Added primary default-route detection for cleaner adapter targeting.
-- 🎨 **Smooth Animations & Modern Polish**: Added fluid tab transitions, animated tab icons, crisp hover/click micro-interactions, and smooth modal/toast animations.
-- 🗂️ **Grid View & Detailed List View + Server Inspector**: Toggle between **Grid View** and **Detailed List View** in the DNS Servers directory, and open any server's **Details Modal** for full IPv4/IPv6 specs, DoH/DoT capabilities, privacy notes, and instant speed testing.
-- 🔄 **Clean In-App App Updater**: Replaced confusing git-commit/prior-version output in packaged desktop builds with a clean release checker that downloads the matching Windows `.exe` or macOS `.dmg`/`.zip` installer with a live progress bar and launches it directly.
-- 🧹 **Cleaner Interface**: Removed the duplicate Settings button from the tab bar and hid the legacy desktop menu bar (`File / Edit / View / Window / Help`) on Windows & Linux.
+- **57 DNS presets** across 6 world regions with real country flags — search, filter by purpose, grid or list view, favorites, full details (IPv4/IPv6, DoH/DoT, DNSSEC, no-logs)
+- **Real speed benchmark** — actual UDP/53 DNS queries, 3 samples per server, median latency + jitter, replies validated (no fake "online")
+- **Custom DNS profiles** — your own IPv4/IPv6 resolvers, saved and one-click applied
+- **Real OS switching**
+  - Windows: PowerShell `Set-DnsClientServerAddress` + cache flush, UAC when needed
+  - macOS: `networksetup` + cache flush, admin prompt when needed
+  - Linux: NetworkManager (`nmcli`) or systemd-resolved (`resolvectl`), polkit prompt when needed — if neither exists the app says so instead of pretending
+- **IPv6 your way** — apply provider IPv6, IPv4-only (clears IPv6 DNS), or disable IPv6 for leak protection
+- **Settings that work** — adapter scope (all connected / primary / selected), auto-connect last DNS on launch, auto-failover to the fastest fallback if your DNS stops answering, restore DHCP on quit, confirm before reset, launch on login, tray, themes (Dark / Midnight / Light), backup export/import
+- **In-app updates** — checks GitHub Releases and downloads the right installer for your platform and CPU
+- Right-click menus, keyboard shortcut `Ctrl/Cmd + ,` for settings, activity log
 
----
+![DNS Servers](docs/screenshots/servers.png)
+![Speed Test](docs/screenshots/benchmark.png)
+![Settings](docs/screenshots/settings.png)
 
-## 🚀 Key Features
+## Downloads
 
-- 🌍 **57+ Global DNS Presets Across 6 Regions** with crisp vector country flags (`country-flag-icons`):
-  - 🌐 **Global**: Cloudflare (`1.1.1.1`), Google (`8.8.8.8`), Quad9 (`9.9.9.9`), AdGuard DNS, Control D, NextDNS, CleanBrowsing, OpenDNS, Mullvad DNS, DNS4EU
-  - 🇺🇸🇨🇦 **North America**: CIRA Canadian Shield (🇨🇦 Canada), Hurricane Electric (🇺🇸), Verisign, Neustar UltraDNS
-  - 🇧🇷🇦🇷🇨🇱🇨🇴 **South America**: NIC.br (🇧🇷), Telmex/Claro (🇧🇷), NIC Argentina (🇦🇷), NIC Chile (🇨🇱), ETB Colombia (🇨🇴)
-  - 🇪🇺🇩🇪🇳🇱🇫🇷🇨🇭🇬🇧🇸🇪🇵🇱🇫🇮🇦🇹 **Europe**: Quad101/DNS.SB (🇩🇪), Mullvad (🇸🇪), LibreDNS (🇬🇷), FDN (🇫🇷), Switch.ch (🇨🇭), UncensoredDNS (🇩🇰), OpenNIC EU (🇳🇱), Yandex DNS (🇷🇺)
-  - 🇸🇬🇯🇵🇰🇷🇭🇰🇹🇼🇦🇺🇮🇳🇮🇩 **Asia-Pacific**: Quad101 TWNIC (🇹🇼), IIJ Public DNS (🇯🇵), KT/SK Telecom (🇰🇷), StarHub (🇸🇬), Telstra/Cloudflare AU (🇦🇺), Tata/Airtel (🇮🇳), AliDNS/DNSPod (🇨🇳)
-  - 🇦🇪🇸🇦🇹🇷🇮🇱🇿🇦🇪🇬🇳🇬 **Middle East & Africa**: Etisalat (🇦🇪), STC (🇸🇦), TurkTelekom (🇹🇷), Afrihost/Liquid (🇿🇦), MainOne (🇳🇬)
-- ⚡ **Real RFC 1035 UDP DNS Speed Benchmark**: Sends authentic DNS A-record queries over UDP port 53 to measure true resolver latency (`ms`) instead of ICMP ping.
-- 🛡️ **Custom DNS Profiles**: Create, edit, and save custom IPv4 + IPv6 DNS profiles with category tags and one-click switching.
-- 🔌 **Real OS DNS Switching & Flushing**:
-  - **Windows**: `netsh interface ip set dns` / `netsh interface ipv6` + `ipconfig /flushdns` (with automatic UAC elevation when needed)
-  - **macOS**: `networksetup -setdnsservers` + `dscacheutil -flushcache` & `killall -HUP mDNSResponder` (with native macOS authorization prompt when needed)
-- ⚙️ **System Tray & Unified Settings Modal** (`Ctrl/Cmd + ,`):
-  - Launch on startup, minimize to tray on close, adapter scope (`Connected`, `Primary`, `Selected`), IPv6 policy, DNS cache auto-flush, Dark / Midnight / Light themes, JSON config export/import, and built-in **App Updates**.
-
----
-
-## 💻 Platform Downloads
-
-Grab the latest installers from the **[GitHub Releases](../../releases)** page:
+Grab the latest from [Releases](../../releases):
 
 | Platform | Files |
-| :--- | :--- |
-| 🪟 **Windows (64-bit)** | `DNS-Changer-Pro-Setup-2.1.0.exe` (Installer) · `DNS-Changer-Pro-Portable-2.1.0-x64.exe` (Portable) |
-| 🍎 **macOS (Apple Silicon & Intel)** | `DNS-Changer-Pro-2.1.0-arm64.dmg` / `.zip` · `DNS-Changer-Pro-2.1.0-x64.dmg` / `.zip` |
+| --- | --- |
+| Windows | `DNS-Changer-Pro-Setup-2.2.0-x64.exe` / `-arm64.exe` (installer) · `DNS-Changer-Pro-Portable-2.2.0-x64.exe` / `-arm64.exe` (portable) |
+| macOS | `DNS-Changer-Pro-2.2.0-arm64.dmg` / `-x64.dmg` (+ `.zip`) |
+| Linux | `DNS-Changer-Pro-2.2.0-x86_64.AppImage` / `-amd64.deb` (+ arm64) |
 
----
+Linux needs NetworkManager or systemd-resolved for DNS changes (standard on Ubuntu/Fedora/etc.).
 
-## 🛠️ Development & Build
+## Develop
 
-### Prerequisites
-- **Node.js** `20+` (tested on Node `22`)
-- **npm** `10+`
-
-### Run Desktop App (Electron)
 ```bash
-npm install
-npm run dev
-```
-
-### Type-Check, Test & Build
-```bash
+npm ci
+npm run dev        # Vite + Electron
+npm test           # unit tests (dry-run: never touches your DNS)
 npx tsc --noEmit
-npm test
 npm run build
+npm run smoke      # headless Electron smoke test
+npm run build:win  # or build:mac / build:linux / build:all
 ```
 
-### Package Installers
-```bash
-npm run build:win   # Windows NSIS + Portable (.exe)
-npm run build:mac   # macOS DMG + ZIP (.dmg, .zip)
-```
+## License
 
----
-
-## 📁 Project Structure
-
-```text
-├── .github/workflows/build.yml   # GitHub Actions CI for Windows & macOS releases
-├── build/                        # App & tray PNG/SVG icon assets
-├── electron/
-│   ├── dnsEngine.js              # Cross-platform OS DNS engine & RFC 1035 UDP benchmark
-│   ├── gitUpdater.js             # Release version checker & installer downloader
-│   ├── main.js                   # Electron window, tray, IPC & hidden menu bar
-│   ├── preload.cjs               # Secure contextBridge API (window.dnsApi)
-│   └── settingsStore.js          # Persistent JSON settings & audit logs (~/.dns-changer-pro)
-├── src/
-│   ├── components/               # Header, OverviewTab, ServersTab, BenchmarkTab, CustomDnsTab, SystemTab, SettingsModal, CountryFlag, ToastContainer
-│   ├── data/dnsServers.ts        # 57+ curated DNS presets across 6 world regions
-│   ├── services/bridge.ts        # Electron IPC client (window.dnsApi)
-│   ├── types/dns.ts              # Shared TypeScript interfaces
-│   ├── App.tsx                   # Main app shell & animated tab navigation
-│   └── index.css                 # Tailwind CSS + hover/click animation utilities
-├── tests/dnsEngine.test.mjs      # Automated Node test suite
-├── electron-builder.yml          # Windows & macOS packaging configuration
-└── package.json                  # Project manifest & scripts
-```
-
----
-
-## 📄 License
-
-MIT License
+MIT
