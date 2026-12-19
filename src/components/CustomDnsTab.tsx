@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, Zap, Edit3, Check, Globe } from 'lucide-react';
+import { Plus, Trash2, Zap, Edit3, Check, Globe, Copy } from 'lucide-react';
 import type { AppSettings, DnsCategory, DnsServer, RegionName } from '../types/dns';
 import { CATEGORIES, REGIONS } from '../data/dnsServers';
 import { CountryFlag } from './CountryFlag';
+import { ContextMenu, openContextMenu, type ContextMenuState } from './ContextMenu';
 
 interface CustomDnsTabProps {
   customServers: DnsServer[];
@@ -59,6 +60,32 @@ export const CustomDnsTab: React.FC<CustomDnsTabProps> = ({
   const [category, setCategory] = useState<DnsCategory>('Speed & Standard');
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [menu, setMenu] = useState<ContextMenuState | null>(null);
+
+  const profileMenu = (s: DnsServer) =>
+    openContextMenu(setMenu, [
+      {
+        id: 'apply',
+        label: activeServerId === s.id ? 'Currently active' : `Apply ${s.name}`,
+        icon: <Zap />,
+        disabled: busy || activeServerId === s.id,
+        onSelect: () => onApplyServer(s),
+      },
+      { id: 'edit', label: 'Edit profile', icon: <Edit3 />, onSelect: () => handleEdit(s) },
+      {
+        id: 'copy',
+        label: `Copy primary IP (${s.primary})`,
+        icon: <Copy />,
+        onSelect: () => navigator.clipboard?.writeText(s.primary),
+      },
+      {
+        id: 'delete',
+        label: 'Delete profile',
+        icon: <Trash2 />,
+        danger: true,
+        onSelect: () => onDeleteCustom(s.id),
+      },
+    ]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -312,7 +339,8 @@ export const CustomDnsTab: React.FC<CustomDnsTabProps> = ({
               return (
                 <div
                   key={s.id}
-                  className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  onContextMenu={profileMenu(s)}
+                  className={`card-hover rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                     isActive ? 'border-emerald-500/60 bg-emerald-500/10' : surfaceCls
                   }`}
                 >
@@ -333,6 +361,7 @@ export const CustomDnsTab: React.FC<CustomDnsTabProps> = ({
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => handleEdit(s)}
+                      aria-label={`Edit ${s.name}`}
                       className="p-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300"
                       title="Edit profile"
                     >
@@ -340,6 +369,7 @@ export const CustomDnsTab: React.FC<CustomDnsTabProps> = ({
                     </button>
                     <button
                       onClick={() => onDeleteCustom(s.id)}
+                      aria-label={`Delete ${s.name}`}
                       className="p-2 rounded-xl border border-rose-500/30 hover:bg-rose-500/20 text-rose-400"
                       title="Delete profile"
                     >
@@ -364,6 +394,8 @@ export const CustomDnsTab: React.FC<CustomDnsTabProps> = ({
           </div>
         )}
       </div>
+
+      <ContextMenu menu={menu} isLight={isLight} onClose={() => setMenu(null)} />
     </div>
   );
 };

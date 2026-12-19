@@ -77,8 +77,23 @@ export const SystemTab: React.FC<SystemTabProps> = ({
             System Network Adapters & OS Diagnostics
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Platform: <strong>{platformInfo?.osLabel || 'Unknown'}</strong> ({platformInfo?.arch}) ·{' '}
-            Scope: <strong>{settings.adapterScope}</strong> · IPv6: <strong>{settings.ipv6Mode}</strong>
+            Platform:{' '}
+            <strong>
+              {platformInfo?.osLabel || 'Unknown'}
+              {platformInfo?.backend ? ` · ${platformInfo.backend}` : ''}
+            </strong>{' '}
+            ({platformInfo?.arch}) · Scope: <strong>{settings.adapterScope}</strong> · IPv6:{' '}
+            <strong>{settings.ipv6Mode}</strong>
+            {platformInfo?.mode === 'dry-run' && (
+              <span className="ml-2 px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 border border-amber-500/25 text-[10px] font-semibold">
+                Dry-run
+              </span>
+            )}
+            {platformInfo?.mode === 'unsupported' && (
+              <span className="ml-2 px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/25 text-[10px] font-semibold">
+                Unsupported
+              </span>
+            )}
           </p>
         </div>
 
@@ -182,6 +197,7 @@ export const SystemTab: React.FC<SystemTabProps> = ({
             type="text"
             value={lookupDomain}
             onChange={(e) => setLookupDomain(e.target.value)}
+            aria-label="Domain to resolve"
             placeholder="Domain (e.g. cloudflare.com)"
             className={`flex-1 rounded-xl border px-3 py-2 text-xs outline-none ${inputCls}`}
           />
@@ -189,6 +205,7 @@ export const SystemTab: React.FC<SystemTabProps> = ({
             type="text"
             value={lookupDnsIp}
             onChange={(e) => setLookupDnsIp(e.target.value)}
+            aria-label="Target DNS server IP (optional)"
             placeholder="Target DNS IP (optional)"
             className={`sm:w-48 rounded-xl border px-3 py-2 text-xs font-mono outline-none ${inputCls}`}
           />
