@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ShieldCheck,
   ShieldOff,
@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Activity,
   CheckCircle2,
+  Copy,
 } from 'lucide-react';
 import type {
   AppSettings,
@@ -21,6 +22,7 @@ import type {
   PlatformInfo,
 } from '../types/dns';
 import { CountryFlag } from './CountryFlag';
+import { ContextMenu, openContextMenu, type ContextMenuState } from './ContextMenu';
 
 interface OverviewTabProps {
   activeServer: DnsServer | null;
@@ -58,6 +60,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   onOpenSettings,
 }) => {
   const isLight = settings.theme === 'light';
+  const [menu, setMenu] = useState<ContextMenuState | null>(null);
   const connectedAdapters = adapters.filter((a) => a.status === 'Connected');
   const favoriteServers = servers.filter((s) => favorites.includes(s.id)).slice(0, 6);
   const activeLatency = activeServer ? latencies[activeServer.primary] : null;
@@ -68,10 +71,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     : 'bg-slate-900/70 border-slate-800 text-slate-100';
 
   return (
-    <div className="animate-tab-enter space-y-6">
+    <div className="animate-tab-enter space-y-5">
       {/* Hero Connection Banner */}
       <div
-        className={`relative overflow-hidden rounded-2xl border p-6 transition-all duration-300 ${
+        className={`relative overflow-hidden rounded-2xl border p-5 transition-all duration-300 ${
           activeServer
             ? isLight
               ? 'bg-gradient-to-br from-emerald-50 via-white to-sky-50 border-emerald-200 shadow-lg shadow-emerald-500/5'
@@ -118,6 +121,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/25">
                     <Activity className="w-3 h-3" />
                     {activeLatency.latencyMs} ms
+                    {activeLatency.jitterMs != null ? ` · ±${activeLatency.jitterMs}` : ''}
                   </span>
                 )}
               </div>
@@ -163,7 +167,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   </h2>
                   <p className="text-sm text-slate-400 max-w-xl">
                     Pick any verified global or regional DNS server below to boost speed, block ads & malware,
-                    or protect your privacy on {platformInfo?.osLabel || 'Windows & macOS'}.
+                    or protect your privacy on {platformInfo?.osLabel || 'Windows, macOS & Linux'}.
                   </p>
                 </>
               )}
@@ -304,13 +308,36 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {favoriteServers.map((s) => {
+          {favoriteServers.map((s, idx) => {
             const isActive = activeServer?.id === s.id;
             const lat = latencies[s.primary];
             return (
               <div
                 key={s.id}
-                className={`card-hover rounded-2xl border p-4 flex flex-col justify-between gap-3 ${
+                onContextMenu={openContextMenu(setMenu, [
+                  {
+                    id: 'apply',
+                    label: isActive ? 'Currently active' : `Apply ${s.name}`,
+                    icon: <Zap />,
+                    disabled: busy || isActive,
+                    onSelect: () => onApplyServer(s),
+                  },
+                  { id: 'ping', label: 'Speed test', icon: <Activity />, onSelect: () => onPingServer(s) },
+                  {
+                    id: 'favorite',
+                    label: 'Remove from favorites',
+                    icon: <Star />,
+                    onSelect: () => onToggleFavorite(s.id),
+                  },
+                  {
+                    id: 'copy',
+                    label: `Copy primary IP (${s.primary})`,
+                    icon: <Copy />,
+                    onSelect: () => navigator.clipboard?.writeText(s.primary),
+                  },
+                ])}
+                style={{ animationDelay: `${idx * 40}ms` }}
+                className={`animate-card-enter card-hover rounded-2xl border p-4 flex flex-col justify-between gap-3 ${
                   isActive
                     ? 'border-emerald-500/60 bg-emerald-500/10 ring-1 ring-emerald-500/30'
                     : `${cardBg} hover:border-sky-500/45`
@@ -328,6 +355,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   </div>
                   <button
                     onClick={() => onToggleFavorite(s.id)}
+                    aria-label={`Remove ${s.name} from favorites`}
+                    aria-pressed={true}
                     className="p-1.5 rounded-lg text-amber-400 hover:bg-slate-800/50 active:scale-90 transition-all"
                     title="Remove from favorites"
                   >
@@ -339,13 +368,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   <span className="text-sky-400">{s.primary} / {s.secondary}</span>
                   <button
                     onClick={() => onPingServer(s)}
+                    aria-label={`Speed test ${s.name}`}
                     className={`btn-press px-2.5 py-0.5 rounded-md border ${
                       lat?.ok
                         ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
                         : 'bg-slate-800/60 border-slate-700 text-slate-300 hover:border-sky-500'
                     }`}
                   >
-                    {lat ? (lat.ok ? `${lat.latencyMs} ms` : 'Timeout') : 'Ping'}
+                    {lat
+                      ? lat.ok
+                        ? `${lat.latencyMs} ms${lat.jitterMs != null ? ` · ±${lat.jitterMs}` : ''}`
+                        : 'Timeout'
+                      : 'Ping'}
                   </button>
                 </div>
 
@@ -365,6 +399,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           })}
         </div>
       </div>
+
+      <ContextMenu menu={menu} isLight={isLight} onClose={() => setMenu(null)} />
     </div>
   );
 };

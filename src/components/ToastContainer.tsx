@@ -40,11 +40,11 @@ export const ToastContainer: React.FC<Props> = ({ toasts, onDismiss }) => {
         return (
           <div
             key={t.id}
-            className={`animate-toast-slide pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-2xl backdrop-blur-md transition-all ${colors}`}
+            className={`animate-toast-slide pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-2xl backdrop-blur-md transition-all ${colors}`}
           >
             <Icon className="w-5 h-5 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-semibold">{t.title}</div>
+              <div className="text-[13px] font-semibold">{t.title}</div>
               {t.message && <div className="text-xs opacity-85 mt-0.5 break-words">{t.message}</div>}
             </div>
             <button

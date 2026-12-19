@@ -21,6 +21,7 @@ import {
 import type { AppSettings, DnsLatencyResult, DnsServer } from '../types/dns';
 import { CATEGORIES, REGIONS } from '../data/dnsServers';
 import { CountryFlag } from './CountryFlag';
+import { ContextMenu, openContextMenu, type ContextMenuState } from './ContextMenu';
 
 interface ServersTabProps {
   servers: DnsServer[];
@@ -64,6 +65,32 @@ export const ServersTab: React.FC<ServersTabProps> = ({
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [detailServer, setDetailServer] = useState<DnsServer | null>(null);
+  const [menu, setMenu] = useState<ContextMenuState | null>(null);
+
+  const serverMenu = (s: DnsServer) =>
+    openContextMenu(setMenu, [
+      {
+        id: 'apply',
+        label: activeServerId === s.id ? 'Currently active' : `Apply ${s.name}`,
+        icon: <Zap />,
+        disabled: busy || activeServerId === s.id,
+        onSelect: () => onApplyServer(s),
+      },
+      { id: 'ping', label: 'Speed test', icon: <Activity />, onSelect: () => onPingServer(s) },
+      {
+        id: 'favorite',
+        label: favorites.includes(s.id) ? 'Remove from favorites' : 'Add to favorites',
+        icon: <Star />,
+        onSelect: () => onToggleFavorite(s.id),
+      },
+      { id: 'details', label: 'Details', icon: <Info />, onSelect: () => setDetailServer(s) },
+      {
+        id: 'copy',
+        label: `Copy primary IP (${s.primary})`,
+        icon: <Copy />,
+        onSelect: () => handleCopyValue(`ctx-${s.id}`, s.primary),
+      },
+    ]);
 
   const availableCountries = useMemo(() => {
     const map = new Map<string, { code: string; name: string; count: number }>();
@@ -243,6 +270,8 @@ export const ServersTab: React.FC<ServersTabProps> = ({
             <button
               onClick={() => setViewMode('grid')}
               data-testid="view-mode-grid"
+              aria-label="Grid view"
+              aria-pressed={viewMode === 'grid'}
               title="Grid View"
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-95 ${
                 viewMode === 'grid'
@@ -256,6 +285,8 @@ export const ServersTab: React.FC<ServersTabProps> = ({
             <button
               onClick={() => setViewMode('list')}
               data-testid="view-mode-list"
+              aria-label="List view"
+              aria-pressed={viewMode === 'list'}
               title="Detailed List View"
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-95 ${
                 viewMode === 'list'
@@ -399,7 +430,7 @@ export const ServersTab: React.FC<ServersTabProps> = ({
       ) : viewMode === 'grid' ? (
         /* GRID VIEW */
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filteredServers.map((s) => {
+          {filteredServers.map((s, idx) => {
             const isActive = activeServerId === s.id;
             const isFav = favorites.includes(s.id);
             const lat = latencies[s.primary];
@@ -408,7 +439,9 @@ export const ServersTab: React.FC<ServersTabProps> = ({
               <div
                 key={s.id}
                 data-testid={`dns-card-${s.id}`}
-                className={`card-hover rounded-2xl border flex flex-col justify-between ${
+                onContextMenu={serverMenu(s)}
+                style={{ animationDelay: `${Math.min(idx, 11) * 30}ms` }}
+                className={`animate-card-enter card-hover rounded-2xl border flex flex-col justify-between ${
                   settings.compactCards ? 'p-3.5 gap-2.5' : 'p-4 gap-3'
                 } ${
                   isActive
@@ -443,6 +476,7 @@ export const ServersTab: React.FC<ServersTabProps> = ({
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => setDetailServer(s)}
+                      aria-label={`View details for ${s.name}`}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800/50 active:scale-90 transition-all"
                       title="View full server details (DoH / DoT / IPv6)"
                     >
@@ -450,6 +484,8 @@ export const ServersTab: React.FC<ServersTabProps> = ({
                     </button>
                     <button
                       onClick={() => onToggleFavorite(s.id)}
+                      aria-label={isFav ? `Remove ${s.name} from favorites` : `Add ${s.name} to favorites`}
+                      aria-pressed={isFav}
                       className={`p-1.5 rounded-lg active:scale-90 transition-all ${
                         isFav ? 'text-amber-400' : 'text-slate-500 hover:text-amber-400'
                       }`}
@@ -481,6 +517,7 @@ export const ServersTab: React.FC<ServersTabProps> = ({
                         onClick={() =>
                           handleCopyValue(s.id, [s.primary, s.secondary].filter(Boolean).join(', '))
                         }
+                        aria-label={`Copy IP addresses for ${s.name}`}
                         className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white active:scale-90 transition"
                         title="Copy IPv4 addresses"
                       >
@@ -492,6 +529,12 @@ export const ServersTab: React.FC<ServersTabProps> = ({
                       </button>
                       <button
                         onClick={() => onPingServer(s)}
+                        aria-label={`Speed test ${s.name}`}
+                        title={
+                          lat?.ok
+                            ? `Median ${lat.latencyMs} ms${lat.bestMs != null ? ` · best ${lat.bestMs} ms` : ''}${lat.answered != null && lat.samples != null ? ` · ${lat.answered}/${lat.samples} answered` : ''}`
+                            : 'Run a speed test'
+                        }
                         className={`btn-press px-2 py-0.5 rounded-md border text-[11px] font-semibold ${
                           lat?.ok
                             ? lat.latencyMs! < 50
@@ -504,7 +547,11 @@ export const ServersTab: React.FC<ServersTabProps> = ({
                               : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:border-sky-500'
                         }`}
                       >
-                        {lat ? (lat.ok ? `${lat.latencyMs} ms` : lat.error || 'Timeout') : 'Ping'}
+                        {lat
+                          ? lat.ok
+                            ? `${lat.latencyMs} ms${lat.jitterMs != null ? ` · ±${lat.jitterMs}` : ''}`
+                            : lat.error || 'Timeout'
+                          : 'Ping'}
                       </button>
                     </div>
                   </div>
@@ -568,7 +615,7 @@ export const ServersTab: React.FC<ServersTabProps> = ({
       ) : (
         /* DETAILED LIST VIEW */
         <div className="space-y-2.5">
-          {filteredServers.map((s) => {
+          {filteredServers.map((s, idx) => {
             const isActive = activeServerId === s.id;
             const isFav = favorites.includes(s.id);
             const lat = latencies[s.primary];
@@ -576,7 +623,9 @@ export const ServersTab: React.FC<ServersTabProps> = ({
               <div
                 key={s.id}
                 data-testid={`dns-row-${s.id}`}
-                className={`card-hover rounded-2xl border px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+                onContextMenu={serverMenu(s)}
+                style={{ animationDelay: `${Math.min(idx, 11) * 25}ms` }}
+                className={`animate-card-enter card-hover rounded-2xl border px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
                   isActive
                     ? 'border-emerald-500/60 bg-emerald-500/10'
                     : `${surfaceCls} hover:border-sky-500/45`
@@ -613,17 +662,23 @@ export const ServersTab: React.FC<ServersTabProps> = ({
 
                   <button
                     onClick={() => onPingServer(s)}
+                    aria-label={`Speed test ${s.name}`}
                     className={`btn-press px-3 py-1.5 rounded-xl border text-xs font-mono font-semibold ${
                       lat?.ok
                         ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
                         : 'bg-slate-800/70 border-slate-700 text-slate-300'
                     }`}
                   >
-                    {lat ? (lat.ok ? `${lat.latencyMs} ms` : 'Timeout') : 'Ping'}
+                    {lat
+                      ? lat.ok
+                        ? `${lat.latencyMs} ms${lat.jitterMs != null ? ` · ±${lat.jitterMs}` : ''}`
+                        : 'Timeout'
+                      : 'Ping'}
                   </button>
 
                   <button
                     onClick={() => setDetailServer(s)}
+                    aria-label={`View details for ${s.name}`}
                     className="btn-press p-2 rounded-xl border border-slate-700/80 text-slate-300 hover:text-sky-400"
                     title="Full Server Details"
                   >
@@ -632,6 +687,8 @@ export const ServersTab: React.FC<ServersTabProps> = ({
 
                   <button
                     onClick={() => onToggleFavorite(s.id)}
+                    aria-label={isFav ? `Remove ${s.name} from favorites` : `Add ${s.name} to favorites`}
+                    aria-pressed={isFav}
                     className={`p-2 rounded-xl border border-slate-700/80 transition ${
                       isFav ? 'text-amber-400' : 'text-slate-500 hover:text-amber-400'
                     }`}
@@ -685,6 +742,7 @@ export const ServersTab: React.FC<ServersTabProps> = ({
               </div>
               <button
                 onClick={() => setDetailServer(null)}
+                aria-label="Close server details"
                 className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white"
               >
                 <X className="w-5 h-5" />
@@ -715,6 +773,7 @@ export const ServersTab: React.FC<ServersTabProps> = ({
                       <span className="font-mono text-sky-400 truncate">{row.val}</span>
                       <button
                         onClick={() => handleCopyValue(row.label, row.val!)}
+                        aria-label={`Copy ${row.label}`}
                         className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
                       >
                         {copiedText === row.label ? (
@@ -764,6 +823,8 @@ export const ServersTab: React.FC<ServersTabProps> = ({
           </div>
         </div>
       )}
+
+      <ContextMenu menu={menu} isLight={isLight} onClose={() => setMenu(null)} />
     </div>
   );
 };

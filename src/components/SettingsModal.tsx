@@ -96,35 +96,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     desc,
     checked,
     onChange,
+    testId,
   }: {
     label: string;
     desc: string;
     checked: boolean;
     onChange: (val: boolean) => void;
+    testId?: string;
   }) => (
     <div
-      className={`flex items-center justify-between gap-4 p-3.5 rounded-xl border transition-all duration-200 ${
+      className={`flex items-center justify-between gap-4 p-3.5 rounded-2xl border transition-all duration-200 ${
         isLight
           ? 'bg-slate-50 border-slate-200 hover:border-sky-300'
           : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'
       }`}
     >
       <div className="min-w-0">
-        <div className="text-sm font-semibold">{label}</div>
-        <div className="text-xs text-slate-400 mt-0.5">{desc}</div>
+        <div className="text-[13px] font-semibold">{label}</div>
+        <div className="text-[11px] leading-relaxed text-slate-400 mt-0.5">{desc}</div>
       </div>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
+        data-testid={testId}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-200 active:scale-95 ${
-          checked ? 'bg-sky-500 shadow-inner shadow-sky-300/30' : isLight ? 'bg-slate-300' : 'bg-slate-700'
+        className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-all duration-200 active:scale-95 ${
+          checked
+            ? 'bg-sky-500 shadow-md shadow-sky-500/30'
+            : isLight
+              ? 'bg-slate-300'
+              : 'bg-slate-700'
         }`}
       >
         <span
-          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ${
-            checked ? 'translate-x-5' : 'translate-x-0'
+          className={`pointer-events-none inline-block h-[22px] w-[22px] transform rounded-full bg-white shadow transition-transform duration-200 ease-out ${
+            checked ? 'translate-x-[22px]' : 'translate-x-[1px]'
           }`}
         />
       </button>
@@ -184,7 +192,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div>
               <h2 className="text-base font-bold">Settings & System Engine</h2>
               <p className="text-xs text-slate-400">
-                Configure Windows & macOS adapters, startup behavior, theme & app updates
+                Configure Windows, macOS & Linux adapters, startup behavior, theme & app updates
               </p>
             </div>
           </div>
@@ -238,12 +246,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
             {section === 'general' && (
               <div className="animate-tab-enter space-y-3">
-                <h3 className="text-sm font-bold text-sky-400 uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-sky-400 uppercase tracking-wider">
                   Startup & Tray Behavior
                 </h3>
                 <ToggleRow
                   label="Launch DNS Changer Pro on system login"
-                  desc="Automatically starts the app when Windows or macOS boots up."
+                  desc="Automatically starts the app when Windows, macOS or Linux boots up."
                   checked={settings.launchOnStartup}
                   onChange={(v) => onUpdateSettings({ launchOnStartup: v })}
                 />
@@ -276,8 +284,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {section === 'system' && (
               <div className="animate-tab-enter space-y-4">
-                <h3 className="text-sm font-bold text-sky-400 uppercase tracking-wider">
-                  Windows & macOS Network Engine
+                <h3 className="text-xs font-bold text-sky-400 uppercase tracking-wider">
+                  Windows, macOS & Linux Network Engine
                 </h3>
 
                 {/* Adapter Scope */}
@@ -364,15 +372,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         : 'bg-slate-950 border-slate-700 text-slate-100'
                     }`}
                   >
-                    <option value="apply">Apply IPv6 DNS when provider supports IPv6 (Recommended)</option>
-                    <option value="ipv4-only">IPv4 DNS Only (Leave IPv6 untouched)</option>
-                    <option value="disable">Disable IPv6 DNS / Prevent IPv6 ISP leaks</option>
+                    <option value="apply">Apply IPv6 DNS when the provider supports it (Recommended)</option>
+                    <option value="ipv4-only">IPv4 only (clear IPv6 DNS)</option>
+                    <option value="disable">Disable IPv6 (leak protection)</option>
+                  </select>
+                </div>
+
+                <div
+                  className={`p-4 rounded-2xl border space-y-2.5 ${
+                    isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/70 border-slate-800'
+                  }`}
+                >
+                  <div className="text-[13px] font-semibold">Administrator Prompt</div>
+                  <div className="text-[11px] text-slate-400">
+                    Changing DNS needs admin rights. Choose when the app asks for them.
+                  </div>
+                  <select
+                    value={settings.elevatePromptMode}
+                    onChange={(e) =>
+                      onUpdateSettings({ elevatePromptMode: e.target.value as 'on-demand' | 'always' })
+                    }
+                    data-testid="elevate-select"
+                    aria-label="Administrator prompt mode"
+                    className={`w-full rounded-xl border px-3 py-2 text-xs font-medium outline-none ${
+                      isLight
+                        ? 'bg-white border-slate-300 text-slate-900'
+                        : 'bg-slate-950 border-slate-700 text-slate-100'
+                    }`}
+                  >
+                    <option value="on-demand">On demand — only ask when a change needs admin</option>
+                    <option value="always">Always ask for admin when the app starts</option>
                   </select>
                 </div>
 
                 <ToggleRow
                   label="Auto-flush OS DNS cache on every change"
-                  desc="Runs ipconfig /flushdns (Windows) or dscacheutil + mDNSResponder (macOS) immediately."
+                  desc="Runs ipconfig /flushdns (Windows), dscacheutil + mDNSResponder (macOS) or resolvectl flush-caches (Linux) immediately."
                   checked={settings.autoFlushCache}
                   onChange={(v) => onUpdateSettings({ autoFlushCache: v })}
                 />
@@ -420,7 +455,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {section === 'safety' && (
               <div className="animate-tab-enter space-y-3">
-                <h3 className="text-sm font-bold text-sky-400 uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-sky-400 uppercase tracking-wider">
                   Safety, Backup & Profiles
                 </h3>
                 <ToggleRow
@@ -429,6 +464,53 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   checked={settings.confirmBeforeReset}
                   onChange={(v) => onUpdateSettings({ confirmBeforeReset: v })}
                 />
+                <ToggleRow
+                  label="Auto-failover if the active DNS stops answering"
+                  desc="Checks the active DNS on an interval and switches to the fastest fallback if it stops answering."
+                  checked={settings.autoFailover}
+                  onChange={(v) => onUpdateSettings({ autoFailover: v })}
+                  testId="failover-toggle"
+                />
+                <div
+                  className={`flex items-center justify-between gap-4 p-3.5 rounded-2xl border transition-opacity duration-200 ${
+                    settings.autoFailover ? '' : 'opacity-50'
+                  } ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/70 border-slate-800'}`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold">Failover check interval</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      How often the active DNS is health-checked, in seconds (10–3600).
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      type="number"
+                      min={10}
+                      max={3600}
+                      step={5}
+                      disabled={!settings.autoFailover}
+                      key={settings.failoverCheckIntervalSec}
+                      defaultValue={settings.failoverCheckIntervalSec}
+                      data-testid="failover-interval-input"
+                      aria-label="Failover check interval in seconds"
+                      onBlur={(e) => {
+                        const v = Math.min(3600, Math.max(10, Number(e.target.value) || 60));
+                        if (v !== settings.failoverCheckIntervalSec) {
+                          onUpdateSettings({ failoverCheckIntervalSec: v });
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                      }}
+                      className={`w-20 rounded-xl border px-2.5 py-1.5 text-xs font-mono outline-none disabled:cursor-not-allowed ${
+                        isLight
+                          ? 'bg-white border-slate-300 text-slate-900'
+                          : 'bg-slate-950 border-slate-700 text-slate-100'
+                      }`}
+                    />
+                    <span className="text-[11px] text-slate-400">sec</span>
+                  </div>
+                </div>
                 <ToggleRow
                   label="Auto-check for app updates on launch"
                   desc="Checks for newer DNS Changer Pro releases quietly in the background."
@@ -472,7 +554,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {section === 'appearance' && (
               <div className="animate-tab-enter space-y-3">
-                <h3 className="text-sm font-bold text-sky-400 uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-sky-400 uppercase tracking-wider">
                   Appearance & Preferences
                 </h3>
 
@@ -548,7 +630,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="animate-tab-enter space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-sky-400 uppercase tracking-wider">
+                    <h3 className="text-xs font-bold text-sky-400 uppercase tracking-wider">
                       Application Updates
                     </h3>
                     <p className="text-xs text-slate-400 mt-0.5">

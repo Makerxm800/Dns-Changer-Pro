@@ -63,13 +63,14 @@ export const BenchmarkTab: React.FC<BenchmarkTabProps> = ({
             <h2 className="text-lg font-bold">Live DNS Speed Benchmark</h2>
           </div>
           <p className="text-xs text-slate-400">
-            Sends real UDP/53 DNS A-record queries for <span className="font-mono text-sky-400">{settings.benchmarkDomain}</span> to measure real round-trip latency from your network.
+            Sends real UDP/53 DNS A-record queries for <span className="font-mono text-sky-400">{settings.benchmarkDomain}</span> (3 samples per server) and ranks by median round-trip latency from your network.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <select
             value={regionFilter}
+            aria-label="Benchmark region"
             onChange={(e) => setRegionFilter(e.target.value)}
             className={`rounded-xl border px-3 py-2.5 text-xs font-semibold outline-none ${
               isLight
@@ -101,7 +102,11 @@ export const BenchmarkTab: React.FC<BenchmarkTabProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition disabled:opacity-50"
             >
               <Trophy className="w-4 h-4" />
-              Apply Fastest ({fastest.name}: {latencies[fastest.primary].latencyMs} ms)
+              Apply Fastest ({fastest.name}: {latencies[fastest.primary].latencyMs} ms
+              {latencies[fastest.primary].jitterMs != null
+                ? ` · ±${latencies[fastest.primary].jitterMs}`
+                : ''}
+              )
             </button>
           )}
         </div>
@@ -122,7 +127,7 @@ export const BenchmarkTab: React.FC<BenchmarkTabProps> = ({
         <div className={`rounded-2xl border p-4 ${surfaceCls}`}>
           <div className="text-xs text-slate-400">Fastest Server</div>
           <div className="text-base font-bold text-sky-400 mt-1 truncate">
-            {fastest ? `${fastest.name} (${latencies[fastest.primary].latencyMs} ms)` : 'Run test to measure'}
+            {fastest ? `${fastest.name} (${latencies[fastest.primary].latencyMs} ms)` : testedCount > 0 ? 'None reachable on this network' : 'Run test to measure'}
           </div>
         </div>
       </div>
@@ -186,9 +191,24 @@ export const BenchmarkTab: React.FC<BenchmarkTabProps> = ({
                       ) : lat.ok ? (
                         <div className="space-y-1">
                           <div className="flex items-center justify-between">
-                            <span className="inline-flex items-center gap-1 text-emerald-400 font-mono font-bold">
+                            <span
+                              className="inline-flex items-center gap-1 text-emerald-400 font-mono font-bold"
+                              title={
+                                lat.bestMs != null
+                                  ? `Median ${ms} ms · best ${lat.bestMs} ms`
+                                  : `Median ${ms} ms`
+                              }
+                            >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               {ms} ms
+                              {(lat.jitterMs != null || lat.samples != null) && (
+                                <span className="font-normal text-slate-400">
+                                  {lat.jitterMs != null ? `· ±${lat.jitterMs}` : ''}
+                                  {lat.samples != null
+                                    ? ` · ${lat.answered ?? lat.samples}/${lat.samples} samples`
+                                    : ''}
+                                </span>
+                              )}
                             </span>
                           </div>
                           <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">

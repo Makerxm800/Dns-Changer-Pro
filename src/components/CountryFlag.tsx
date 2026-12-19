@@ -1,6 +1,19 @@
 import React from 'react';
-import * as Flags from 'country-flag-icons/react/3x2';
+// Direct named imports of ONLY the flags this app can show (57 presets +
+// custom-profile country options, which are a subset). Importing the whole
+// namespace pulled every flag on Earth into the bundle (~518 kB JS).
+import {
+  AE, AR, AT, AU, BR, CA, CH, CL, CN, CY, CZ, DE, DK, FR, GB, IL, IN, IR,
+  JP, KR, LU, MX, NL, SE, SG, TR, TW, US, ZA,
+} from 'country-flag-icons/react/3x2';
 import { Globe } from 'lucide-react';
+
+type FlagComponent = React.ComponentType<React.SVGAttributes<SVGElement>>;
+
+const FLAGS: Record<string, FlagComponent> = {
+  AE, AR, AT, AU, BR, CA, CH, CL, CN, CY, CZ, DE, DK, FR, GB, IL, IN, IR,
+  JP, KR, LU, MX, NL, SE, SG, TR, TW, US, ZA,
+};
 
 interface CountryFlagProps {
   code: string;
@@ -22,7 +35,7 @@ export const CountryFlag: React.FC<CountryFlagProps> = ({
   className = '',
 }) => {
   const upper = (code || '').toUpperCase().trim();
-  const FlagComp = (Flags as Record<string, React.ComponentType<React.SVGAttributes<SVGElement>>>)[upper];
+  const FlagComp = FLAGS[upper];
 
   if (!FlagComp) {
     return (

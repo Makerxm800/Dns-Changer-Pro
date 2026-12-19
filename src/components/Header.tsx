@@ -52,14 +52,14 @@ export const Header: React.FC<HeaderProps> = ({
           : 'bg-slate-950/85 border-slate-800/80 text-slate-100'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         {/* Brand */}
         <div className="flex items-center gap-3 min-w-0 group cursor-default">
-          <div className="relative shrink-0">
+          <div className="relative shrink-0 rounded-[13px] bg-gradient-to-br from-sky-400 via-sky-500 to-emerald-400 p-[1.5px] shadow-md shadow-sky-500/25 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2">
             <img
               src="./icon.png"
               alt="DNS Changer Pro"
-              className="w-9 h-9 rounded-xl shadow-md ring-1 ring-sky-400/30 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3"
+              className="w-8 h-8 rounded-xl block"
             />
             {activeServer && (
               <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-slate-950 animate-pulse" />
@@ -67,21 +67,32 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="font-bold text-base sm:text-lg tracking-tight truncate">
+              <h1 className="font-bold text-[15px] tracking-tight truncate">
                 DNS Changer Pro
               </h1>
               <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/25">
-                v{gitStatus?.version || '2.1.0'}
+                v{gitStatus?.version || '2.2.0'}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-400">
+            <div className="flex items-center gap-2 text-[11px] text-slate-400">
               <span className="inline-flex items-center gap-1">
                 {osIcon}
                 {platformInfo?.osLabel || 'Detecting OS...'}
               </span>
-              {platformInfo?.mode === 'simulation' && (
-                <span className="px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 border border-amber-500/25 text-[10px]">
-                  Simulation Mode
+              {platformInfo?.mode === 'dry-run' && (
+                <span
+                  className="px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 border border-amber-500/25 text-[10px] font-semibold"
+                  title="Changes are previewed, not applied to the system"
+                >
+                  Dry-run
+                </span>
+              )}
+              {platformInfo?.mode === 'unsupported' && (
+                <span
+                  className="px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/25 text-[10px] font-semibold"
+                  title="No supported DNS backend was found on this system"
+                >
+                  Unsupported
                 </span>
               )}
             </div>
@@ -109,6 +120,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   onClick={onResetDns}
                   disabled={busy}
+                  aria-label="Disconnect and reset to ISP DHCP DNS"
                   title="Disconnect & Reset to ISP DHCP"
                   className="ml-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-rose-500/25 hover:text-rose-300 active:scale-95 transition-all text-[10px] font-bold"
                 >
@@ -130,6 +142,7 @@ export const Header: React.FC<HeaderProps> = ({
               onOpenSettings('updates');
             }}
             data-testid="header-git-update-btn"
+            aria-label="Check for app updates"
             title="Check for App Updates"
             className={`group btn-press relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold ${
               gitStatus?.updateAvailable
@@ -155,6 +168,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Single Settings Button */}
           <button
             onClick={() => onOpenSettings('general')}
+            aria-label="Open settings"
             data-testid="header-settings-btn"
             className="group btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow-lg shadow-sky-500/25"
           >

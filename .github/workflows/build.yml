@@ -1,12 +1,10 @@
-name: Build & Release Windows (.exe) and macOS (.dmg)
+name: Build & Release (Windows, macOS, Linux)
 
 on:
   push:
-    branches:
-      - main
-      - 'arena/**'
     tags:
       - 'v*'
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -22,6 +20,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx tsc --noEmit
       - run: npm test
       - name: Build Windows NSIS & Portable EXE
         env:
@@ -34,6 +33,7 @@ jobs:
             release/*.exe
             release/*.blockmap
             release/*.yml
+          if-no-files-found: error
 
   build-macos:
     runs-on: macos-latest
@@ -44,24 +44,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx tsc --noEmit
       - run: npm test
-      - name: Build macOS APP, ZIP & DMG
+      - name: Build macOS DMG & ZIP
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: |
-          npm run build
-          npx electron-builder --mac zip --x64 --arm64 --publish never
-          if ! npx electron-builder --mac dmg --x64 --arm64 --publish never; then
-            echo "Falling back to native hdiutil DMG packaging..."
-            VERSION=$(node -p "require('./package.json').version")
-            if [ -d "release/mac-arm64/DNS Changer Pro.app" ]; then
-              hdiutil create -volname "DNS Changer Pro" -srcfolder "release/mac-arm64/DNS Changer Pro.app" -ov -format UDZO "release/DNS-Changer-Pro-${VERSION}-arm64.dmg"
-            fi
-            if [ -d "release/mac/DNS Changer Pro.app" ]; then
-              hdiutil create -volname "DNS Changer Pro" -srcfolder "release/mac/DNS Changer Pro.app" -ov -format UDZO "release/DNS-Changer-Pro-${VERSION}-x64.dmg"
-            fi
-          fi
-          ls -lh release/
+        run: npm run build:mac
       - uses: actions/upload-artifact@v4
         with:
           name: macos-dmg
@@ -69,9 +57,35 @@ jobs:
             release/*.dmg
             release/*.zip
             release/*.yml
+          if-no-files-found: error
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - name: Build Linux AppImage & DEB
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*.yml
+          if-no-files-found: error
 
   publish-release:
-    needs: [build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-windows, build-macos, build-linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,7 +96,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-files
-          find artifacts -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.zip" -o -name "*.blockmap" -o -name "*.yml" \) -exec cp -v {} release-files/ \;
+          find artifacts -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.zip" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.blockmap" -o -name "*.yml" \) -exec cp -v {} release-files/ \;
           ls -lh release-files/
       - name: Create or Update GitHub Release
         env:
@@ -91,11 +105,13 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           TAG="v${VERSION}"
+          NOTES="DNS Changer Pro ${TAG} for Windows (Setup + Portable .exe, x64 & arm64), macOS (.dmg + .zip, Apple Silicon & Intel), and Linux (.AppImage + .deb, x64 & arm64)."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-files/* --clobber
+            gh release edit "$TAG" --title "DNS Changer Pro ${TAG}" --notes "$NOTES"
           else
             gh release create "$TAG" release-files/* \
               --target "${{ github.sha }}" \
               --title "DNS Changer Pro ${TAG}" \
-              --notes "Automated release of **DNS Changer Pro ${TAG}** for Windows (\`.exe\` Setup + Portable) and macOS (\`.dmg\` + \`.zip\` for Apple Silicon & Intel)."
+              --notes "$NOTES"
           fi

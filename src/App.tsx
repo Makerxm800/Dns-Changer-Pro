@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Home, Globe, Gauge, PlusCircle, Cpu } from 'lucide-react';
+import { Home, Globe, Gauge, PlusCircle, Cpu, RotateCcw } from 'lucide-react';
 import { DNS_SERVERS } from './data/dnsServers';
 import type {
   AppSettings,
@@ -80,6 +80,7 @@ export default function App() {
   const [downloadProgress, setDownloadProgress] = useState<UpdateDownloadProgress | null>(null);
   const [updateResultMessage, setUpdateResultMessage] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
     const id = `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
@@ -94,9 +95,11 @@ export default function App() {
   }, [appState.customServers]);
 
   const activeServer = useMemo(() => {
-    if (!appState.activeServerId) return null;
-    return allServers.find((s) => s.id === appState.activeServerId) || null;
-  }, [allServers, appState.activeServerId]);
+    const byId = appState.activeServerId
+      ? allServers.find((s) => s.id === appState.activeServerId)
+      : null;
+    return byId || appState.activeServer || null;
+  }, [allServers, appState.activeServerId, appState.activeServer]);
 
   const refreshAdapters = useCallback(async () => {
     try {
@@ -143,6 +146,11 @@ export default function App() {
     const unsubscribe = bridge.onUpdateProgress((prog) => {
       if (mounted) setDownloadProgress(prog);
     });
+    const unsubscribeState = bridge.onStateChanged(() => {
+      if (!mounted) return;
+      refreshState();
+      refreshAdapters();
+    });
     (async () => {
       const [pInfo, st] = await Promise.all([bridge.getPlatformInfo(), refreshState()]);
       if (!mounted) return;
@@ -155,6 +163,7 @@ export default function App() {
     return () => {
       mounted = false;
       unsubscribe();
+      unsubscribeState();
     };
   }, [refreshAdapters, refreshState, handleCheckUpdates]);
 
@@ -165,13 +174,15 @@ export default function App() {
         e.preventDefault();
         setSettingsSection('general');
         setSettingsOpen(true);
+      } else if (e.key === 'Escape' && confirmResetOpen) {
+        setConfirmResetOpen(false);
       } else if (e.key === 'Escape' && settingsOpen) {
         setSettingsOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [settingsOpen]);
+  }, [settingsOpen, confirmResetOpen]);
 
   const getTargetAdapterNames = useCallback((): string[] | undefined => {
     const scope = appState.settings.adapterScope;
@@ -213,6 +224,15 @@ export default function App() {
   };
 
   const handleResetDns = async () => {
+    if (appState.settings.confirmBeforeReset) {
+      setConfirmResetOpen(true);
+      return;
+    }
+    await doResetDns();
+  };
+
+  const doResetDns = async () => {
+    setConfirmResetOpen(false);
     setBusy(true);
     try {
       await bridge.resetDns({
@@ -391,7 +411,17 @@ export default function App() {
         : 'bg-slate-950 text-slate-100';
 
   return (
-    <div className={`min-h-screen flex flex-col transition-colors duration-200 ${rootBg}`}>
+    <div
+      className={`min-h-screen flex flex-col transition-colors duration-200 ${rootBg}`}
+      style={
+        isLight
+          ? undefined
+          : {
+              backgroundImage:
+                'radial-gradient(900px 420px at 85% -10%, rgba(15,181,186,0.14), transparent 60%), radial-gradient(700px 380px at -10% 0%, rgba(45,212,207,0.07), transparent 55%)',
+            }
+      }
+    >
       <Header
         platformInfo={platformInfo}
         activeServer={activeServer}
@@ -410,8 +440,14 @@ export default function App() {
           isLight ? 'bg-white/75 border-slate-200' : 'bg-slate-950/60 border-slate-800/80'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center overflow-x-auto">
-          <nav className="flex items-center gap-1.5 py-2" role="tablist" aria-label="Home Navigation Tabs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center overflow-x-auto py-2">
+          <nav
+            className={`flex items-center gap-1 p-1 rounded-full border ${
+              isLight ? 'bg-slate-100 border-slate-200' : 'bg-slate-900/80 border-slate-800'
+            }`}
+            role="tablist"
+            aria-label="Home Navigation Tabs"
+          >
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -422,33 +458,32 @@ export default function App() {
                   aria-selected={isActive}
                   data-testid={`tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`group relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 ease-out active:scale-95 ${
+                  className={`group relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold whitespace-nowrap transition-all duration-200 ease-out active:scale-95 ${
                     isActive
-                      ? 'bg-sky-500/15 text-sky-400 border border-sky-500/35 shadow-sm shadow-sky-500/10'
+                      ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/30'
                       : isLight
-                        ? 'text-slate-600 hover:bg-slate-200/70 border border-transparent hover:-translate-y-0.5'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900 border border-transparent hover:-translate-y-0.5'
+                        ? 'text-slate-600 hover:bg-slate-200/80'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800'
                   }`}
                 >
                   <Icon
-                    className={`w-4 h-4 transition-transform duration-200 ${
-                      isActive
-                        ? 'scale-110 text-sky-400'
-                        : 'group-hover:scale-110 group-hover:-rotate-6'
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      isActive ? 'scale-110' : 'group-hover:scale-110 group-hover:-rotate-6'
                     }`}
                   />
                   <span>{tab.label}</span>
                   {tab.id === 'servers' && (
                     <span
                       className={`px-1.5 py-0.2 rounded-full text-[10px] transition-colors ${
-                        isActive ? 'bg-sky-500/25 text-sky-300' : 'bg-slate-800 text-slate-300'
+                        isActive
+                          ? 'bg-slate-950/20 text-slate-950'
+                          : isLight
+                            ? 'bg-slate-200 text-slate-600'
+                            : 'bg-slate-800 text-slate-300'
                       }`}
                     >
                       {allServers.length}
                     </span>
-                  )}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-3 right-3 h-[2px] rounded-full bg-sky-400 animate-fade-in" />
                   )}
                 </button>
               );
@@ -458,7 +493,7 @@ export default function App() {
       </div>
 
       {/* Main Workspace */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
         {activeTab === 'overview' && (
           <OverviewTab
             activeServer={activeServer}
@@ -557,6 +592,65 @@ export default function App() {
         onOpenExternal={(url) => bridge.openExternal(url)}
         onRelaunchApp={() => bridge.relaunchApp()}
       />
+
+      {/* Confirm-before-reset dialog (Settings -> Safety) */}
+      {confirmResetOpen && (
+        <div
+          className="animate-fade-in fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          data-testid="confirm-reset-dialog"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmResetOpen(false);
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-reset-title"
+            className={`animate-modal-pop w-full max-w-sm rounded-2xl border p-5 space-y-4 shadow-2xl ${
+              isLight
+                ? 'bg-white border-slate-200 text-slate-900'
+                : 'bg-slate-950 border-slate-800 text-slate-100'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-2xl bg-rose-500/15 text-rose-400 shrink-0">
+                <RotateCcw className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 id="confirm-reset-title" className="text-sm font-bold">
+                  Reset to ISP / DHCP DNS?
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  {activeServer
+                    ? `${activeServer.name} (${activeServer.primary}) will be disconnected and your adapters will go back to automatic DNS.`
+                    : 'Your adapters will go back to automatic (DHCP) DNS.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setConfirmResetOpen(false)}
+                data-testid="confirm-reset-cancel"
+                className={`btn-press flex-1 py-2.5 rounded-xl border text-xs font-semibold ${
+                  isLight
+                    ? 'border-slate-300 hover:bg-slate-100 text-slate-700'
+                    : 'border-slate-700 hover:bg-slate-800 text-slate-200'
+                }`}
+              >
+                Keep current DNS
+              </button>
+              <button
+                onClick={doResetDns}
+                disabled={busy}
+                data-testid="confirm-reset-confirm"
+                className="btn-press flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold disabled:opacity-50"
+              >
+                Reset to DHCP
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ToastContainer
         toasts={toasts}

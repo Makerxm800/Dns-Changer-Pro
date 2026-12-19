@@ -17,8 +17,8 @@ declare global {
       applyDns: (payload: any) => Promise<any>;
       resetDns: (payload?: any) => Promise<any>;
       flushCache: () => Promise<any>;
-      pingServer: (payload: { ip: string; domain?: string; timeoutMs?: number }) => Promise<DnsLatencyResult>;
-      pingBatch: (payload: { ips: string[]; domain?: string; timeoutMs?: number }) => Promise<DnsLatencyResult[]>;
+      pingServer: (payload: { ip: string; domain?: string; timeoutMs?: number; samples?: number }) => Promise<DnsLatencyResult>;
+      pingBatch: (payload: { ips: string[]; domain?: string; timeoutMs?: number; samples?: number }) => Promise<DnsLatencyResult[]>;
       resolveDomain: (payload: { domain: string; dnsIp?: string }) => Promise<any>;
       getState: () => Promise<AppState>;
       saveState: (state: AppState) => Promise<AppState>;
@@ -27,6 +27,7 @@ declare global {
       checkGitUpdates: (opts?: any) => Promise<GitUpdateCheckResult>;
       applyGitUpdate: (opts?: any) => Promise<any>;
       onUpdateProgress?: (cb: (data: { downloadedBytes: number; totalBytes: number; percent: number | null }) => void) => () => void;
+      onStateChanged?: (cb: () => void) => () => void;
       openExternal: (url: string) => Promise<void>;
       relaunchApp: () => Promise<void>;
     };
@@ -76,11 +77,11 @@ export const bridge = {
   },
 
   async pingServer(ip: string, domain?: string, timeoutMs?: number): Promise<DnsLatencyResult> {
-    return getElectronApi().pingServer({ ip, domain, timeoutMs });
+    return getElectronApi().pingServer({ ip, domain, timeoutMs, samples: 3 });
   },
 
   async pingBatch(ips: string[], domain?: string, timeoutMs?: number): Promise<DnsLatencyResult[]> {
-    return getElectronApi().pingBatch({ ips, domain, timeoutMs });
+    return getElectronApi().pingBatch({ ips, domain, timeoutMs, samples: 3 });
   },
 
   async resolveDomain(domain: string, dnsIp?: string) {
@@ -114,6 +115,13 @@ export const bridge = {
   onUpdateProgress(cb: (data: { downloadedBytes: number; totalBytes: number; percent: number | null }) => void): () => void {
     if (typeof window !== 'undefined' && window.dnsApi?.onUpdateProgress) {
       return window.dnsApi.onUpdateProgress(cb);
+    }
+    return () => {};
+  },
+
+  onStateChanged(cb: () => void): () => void {
+    if (typeof window !== 'undefined' && window.dnsApi?.onStateChanged) {
+      return window.dnsApi.onStateChanged(cb);
     }
     return () => {};
   },

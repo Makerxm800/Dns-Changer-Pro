@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('dnsApi', {
   applyDns: (payload) => ipcRenderer.invoke('dns:apply', payload),
   resetDns: (payload) => ipcRenderer.invoke('dns:reset', payload),
   flushCache: () => ipcRenderer.invoke('dns:flush-cache'),
+  // ping payloads: { ip, domain?, timeoutMs?, samples? } / { ips, domain?, timeoutMs?, samples? }
   pingServer: (payload) => ipcRenderer.invoke('dns:ping', payload),
   pingBatch: (payload) => ipcRenderer.invoke('dns:ping-batch', payload),
   resolveDomain: (payload) => ipcRenderer.invoke('dns:resolve', payload),
@@ -20,6 +21,13 @@ contextBridge.exposeInMainWorld('dnsApi', {
     const handler = (_e, data) => cb(data);
     ipcRenderer.on('git:update-progress', handler);
     return () => ipcRenderer.removeListener('git:update-progress', handler);
+  },
+  // Fired when main changes DNS state on its own (auto-connect, failover,
+  // tray reset). Callback receives the full persisted state.
+  onStateChanged: (cb) => {
+    const handler = (_e, data) => cb(data);
+    ipcRenderer.on('dns:state-changed', handler);
+    return () => ipcRenderer.removeListener('dns:state-changed', handler);
   },
   openExternal: (url) => ipcRenderer.invoke('app:open-external', url),
   relaunchApp: () => ipcRenderer.invoke('app:relaunch'),
