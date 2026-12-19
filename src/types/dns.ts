@@ -40,7 +40,12 @@ export interface DnsServer {
 export interface DnsLatencyResult {
   ip: string;
   ok: boolean;
+  /** Median round-trip time across samples, when measured. */
   latencyMs: number | null;
+  bestMs?: number | null;
+  jitterMs?: number | null;
+  samples?: number;
+  answered?: number;
   error?: string;
   testedAt?: string;
 }
@@ -99,6 +104,8 @@ export interface AppState {
   customServers: DnsServer[];
   activeServerId: string | null;
   lastUsedServerId: string | null;
+  activeServer?: DnsServer | null;
+  lastServer?: DnsServer | null;
   logs: LogEntry[];
 }
 
@@ -110,7 +117,8 @@ export interface PlatformInfo {
   release: string;
   isNativeSupported: boolean;
   isAdmin: boolean;
-  mode: 'native' | 'simulation';
+  mode: 'native' | 'dry-run' | 'unsupported';
+  backend?: string | null;
 }
 
 export interface GitUpdateCheckResult {
